@@ -2,6 +2,12 @@
 *.nc
 *.pkl
 models/
+notebook/figures/
+data/crops_district_fy.parquet
+
+# Python / editor clutter
 __pycache__/
 .ipynb_checkpoints/
+.venv/
+venv/
 .DS_Store

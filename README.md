@@ -10,7 +10,7 @@ Climate change is shifting temperature and rainfall patterns, and wheat is sensi
 
 ## Key Results
 
-Models were trained on seasons 1981–2015 and tested on 2016–2024, years they had never seen (a time-based split, like real forecasting).
+Models were trained on seasons 1981-2015 and tested on 2016-2024, years they had never seen (a time-based split, like real forecasting).
 
 | Model | R² | RMSE (t/ha) | MAE (t/ha) |
 |---|---|---|---|
@@ -26,7 +26,7 @@ Models were trained on seasons 1981–2015 and tested on 2016–2024, years they
 
 ![Model comparison, feature importance and actual vs predicted on the test years](screenshots/model-comparison.png)
 
-*Left: R² of each model. Middle: which inputs the XGBoost model relies on most. Right: average actual vs predicted yield on the test years (the model under-predicts the newest high-yield years, see Limitations).*
+*Left: R² of each model. Middle: which inputs XGBoost relies on most. Right: average actual vs predicted yield on the test years (the model under-predicts the newest high-yield years, see Limitations).*
 
 ## Dashboard
 
@@ -40,7 +40,7 @@ The XGBoost model is exported as 300 small decision trees (`docs/data/model.json
 
 ![Scenario example: +2 °C in Punjab](screenshots/dashboard-scenario.png)
 
-*Example: a +2 °C warmer season in Punjab lowers the predicted yield by about 0.07 t/ha (−2.4%) compared with normal climate.*
+*Example: a +2 °C warmer season in Punjab lowers the predicted yield by about 0.07 t/ha (-2.4%) compared with normal climate.*
 
 ![Yield history with the predicted value highlighted](screenshots/predicted-vs-actual.png)
 
@@ -50,21 +50,175 @@ The XGBoost model is exported as 300 small decision trees (`docs/data/model.json
 
 K-Means clustering (k = 4) groups the 107 districts into: cold wet highlands, cool wet foothills, moderate semi-arid areas, and hot dry plains. Average yield differs strongly between zones, and the hot dry plains (mostly irrigated canal land) have the highest yields.
 
-## Data
+## Data Sources
 
-| Source | What it provides |
-|---|---|
-| Pakistan Bureau of Statistics | District-wise wheat area, production and yield |
-| ERA5-Land (Copernicus Climate Data Store) | Monthly temperature, rainfall and soil moisture (1981–2025, ~9 km grid) |
-| GADM 4.1 | District boundaries, used to average climate grid cells per district |
+| Source | What it provides | Licence note |
+|---|---|---|
+| District-wise crop statistics (file "crops-district-fy" from [darbar.adaad.org](https://darbar.adaad.org/datasets/crops-district-fy/); official district data published in Pakistan by the Ministry of National Food Security and Research and the Pakistan Bureau of Statistics) | District-wise wheat area, production and yield by fiscal year | Check the dataset page for its terms |
+| [ERA5-Land](https://doi.org/10.24381/cds.68d2bb30) (Copernicus Climate Data Store) | Monthly temperature, rainfall and soil moisture, 1981-2025, ~9 km grid | Free to use with attribution (see Acknowledgements) |
+| [GADM 4.1](https://gadm.org) | District boundaries, used to average climate grid cells per district | Academic and non-commercial use only; redistribution not allowed, so GADM files are not in this repository |
 
-**How the data was built:** the climate grid cells inside each district were averaged for the wheat season (November to April), then merged with that district's yield for the matching fiscal year. Districts without a matching boundary were dropped, as were rows with a tiny wheat area (under 500 hectares). The result is **3,591 district-season rows across 107 districts (1981–2024)**.
-
-The raw ERA5 file (~100 MB) is not included in this repository. `scripts/build_dataset.py` shows how the merged table was created.
+**How the data was built:** the climate grid cells inside each district were averaged for the wheat season (November to April), then merged with that district's yield for the matching fiscal year. Districts without a matching boundary were dropped, as were rows with zero yield or a tiny wheat area (under 500 hectares). The result is **3,591 district-season rows across 107 districts (1981-2024)**.
 
 ## Method
 
-1. **Cleaning:** consistency checks (production = yield × area), removal of unreliable tiny-area rows
-2. **Preprocessing:** province one-hot encoding, time-based train/test split, scaling for Linear Regression
-3. **Exploration:** K-Means climate zones, correlation analysis
-4. **Modelling:** Linear
+1. **Data quality and EDA:** missing values, duplicates, outliers, coverage gaps, representativeness, relationships with yield
+2. **Cleaning:** consistency checks (production = yield × area), removal of unreliable tiny-area rows
+3. **Preprocessing:** province one-hot encoding, time-based train/test split, scaling for Linear Regression
+4. **Exploration:** K-Means climate zones, correlation analysis
+5. **Modelling:** Linear Regression, Random Forest, Gradient Boosting, XGBoost
+6. **Evaluation:** R², RMSE and MAE on the unseen test years
+7. **Export:** final XGBoost model (retrained on all years) saved as JSON for the dashboard
+
+## Limitations
+
+- Tree-based models cannot predict beyond the range they have seen, so they **under-predict the newest high-yield years** (about 0.3 t/ha in 2022-2023).
+- The source data has **no records for the 2004-05 to 2008-09 seasons**, so the history chart draws a straight line across that gap.
+- Climate is only part of the story: irrigation, seed varieties and farming practices also drive yield, and they are not in the data.
+- Feature importance and correlations show patterns in historical data, not proven cause and effect.
+- 15 districts (mostly newer ones) were left out because no matching boundary or reliable data was available.
+
+## Future Work
+
+- Add irrigation, soil type and fertilizer data
+- Predict yield relative to each district's recent average to handle the upward trend
+- Use future climate projections to test long-term scenarios
+- Extend to other crops
+
+## Project Structure
+
+```
+crop-yield-prediction/
+├── notebook/
+│   ├── Data_Quality_and_EDA.ipynb        data quality audit and exploratory analysis
+│   └── crop_yield_prediction.ipynb       cleaning, training, evaluation, export
+├── scripts/
+│   └── build_dataset.py                  merges yield, climate and boundaries
+├── data/
+│   ├── wheat_climate_merged.csv          merged table (output of build_dataset.py)
+│   ├── wheat_clean.csv                   cleaned table with climate zones
+│   └── crops_district_fy.parquet         raw yields (download it yourself, see below)
+├── docs/                                 the dashboard (published with GitHub Pages)
+│   ├── index.html
+│   ├── style.css
+│   ├── app.js
+│   └── data/
+│       ├── model.json
+│       └── history.json
+├── screenshots/                          images used in this README
+├── requirements.txt
+├── requirements-data-build.txt
+└── README.md
+```
+
+## Getting Started
+
+### 1. Prerequisites
+
+- **Python 3.10 or newer** ([python.org](https://www.python.org/downloads/)). Check with `python --version`.
+- **Git** ([git-scm.com](https://git-scm.com)). Check with `git --version`.
+- Optional: **VS Code** with the Python and Jupyter extensions.
+
+### 2. Clone the repository
+
+```bash
+git clone https://github.com/<Llostlife>/crop-yield-prediction.git
+cd crop-yield-prediction
+```
+
+### 3. Create a virtual environment (recommended)
+
+A virtual environment keeps this project's packages separate from the rest of your computer.
+
+**Windows (PowerShell)**
+```powershell
+python -m venv .venv
+.venv\Scripts\Activate.ps1
+```
+
+**macOS / Linux**
+```bash
+python3 -m venv .venv
+source .venv/bin/activate
+```
+
+If PowerShell blocks the activate script, run `Set-ExecutionPolicy -Scope CurrentUser RemoteSigned` once and try again.
+
+### 4. Install the dependencies
+
+```bash
+pip install -r requirements.txt
+```
+
+This installs pandas, numpy, scikit-learn, XGBoost, matplotlib, seaborn, pyarrow and Jupyter.
+
+### 5. Get the raw yield file (only for the EDA notebook)
+
+Download `crops_district_fy.parquet` from [darbar.adaad.org](https://darbar.adaad.org/datasets/crops-district-fy/) and place it in the `data/` folder. The modelling notebook does not need it, because the merged CSV files are already included.
+
+### 6. Run the notebooks
+
+```bash
+cd notebook
+jupyter notebook
+```
+
+Then open and run all cells in:
+
+1. `Data_Quality_and_EDA.ipynb` (needs `data/crops_district_fy.parquet` and `data/wheat_clean.csv`)
+2. `crop_yield_prediction.ipynb` (needs `data/wheat_climate_merged.csv`)
+
+**Run them from inside the `notebook` folder**, because they use relative paths such as `../data/`. The modelling notebook writes the dashboard files to `docs/data/`.
+
+### 7. Run the dashboard locally
+
+```bash
+cd docs
+python -m http.server 8000
+```
+
+Then open http://localhost:8000 in your browser. (Double-clicking `index.html` will not work, because browsers block loading local JSON files.)
+
+### 8. Publish the dashboard online (optional)
+
+Push the repository to GitHub, then go to **Settings → Pages → Deploy from a branch → `main` → `/docs`**. The site appears at `https://<Llostlife>.github.io/crop-yield-prediction/` after a minute or two.
+
+### Optional: rebuild the merged dataset from raw files
+
+Only needed if you want to recreate `wheat_climate_merged.csv`:
+
+```bash
+pip install -r requirements-data-build.txt
+```
+
+Then place `wheat_districts.csv` (wheat rows from the yield file), the ERA5-Land file `data_stream-moda.nc` and the GADM level-3 shapefile (`gadm41_PAK_3.*`) in one folder next to `scripts/build_dataset.py`, and run:
+
+```bash
+python scripts/build_dataset.py
+```
+
+The ERA5-Land file is about 100 MB and the GADM files cannot be redistributed, so neither is stored in this repository.
+
+## Troubleshooting
+
+| Problem | Fix |
+|---|---|
+| `ModuleNotFoundError: No module named ...` | The virtual environment is not active, or dependencies are missing. Activate it and run `pip install -r requirements.txt` again. |
+| `Unable to find a usable engine ... pyarrow` | Run `pip install pyarrow`. |
+| `FileNotFoundError` for a CSV or parquet file | Start Jupyter from the `notebook` folder and check that the file is in `data/`. |
+| The dashboard shows empty charts | Use `python -m http.server` (step 7) instead of opening the HTML file directly. |
+| `xgboost` fails to install | Update pip first: `python -m pip install --upgrade pip`. |
+
+## Tech Stack
+
+Python, pandas, scikit-learn, XGBoost, xarray, GeoPandas, Matplotlib, Seaborn · HTML, CSS, JavaScript, Chart.js
+
+## Acknowledgements
+
+- Climate data: Muñoz-Sabater, J. (2019). *ERA5-Land monthly averaged data from 1950 to present.* Copernicus Climate Change Service (C3S) Climate Data Store. doi:10.24381/cds.68d2bb30. Described in Muñoz-Sabater et al. (2021), *Earth System Science Data*, 13, 4349-4383.
+- District boundaries: [GADM](https://gadm.org), version 4.1.
+- Crop statistics: Government of Pakistan, Ministry of National Food Security and Research, and the Pakistan Bureau of Statistics.
+
+## Author
+
+**Llostlife**

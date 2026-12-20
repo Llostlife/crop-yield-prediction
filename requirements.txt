@@ -1,9 +1,9 @@
+# Core packages for running the notebooks
 pandas
 numpy
 scikit-learn
 xgboost
 matplotlib
 seaborn
+pyarrow          # reads the .parquet file in the EDA notebook
 jupyter
-# Only needed to rebuild the dataset (scripts/build_dataset.py):
-# xarray netCDF4 geopandas pyogrio

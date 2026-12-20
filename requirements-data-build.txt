@@ -1,0 +1,6 @@
+# Only needed to rebuild the merged dataset with scripts/build_dataset.py
+-r requirements.txt
+xarray
+netCDF4
+geopandas
+pyogrio
