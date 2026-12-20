@@ -54,7 +54,7 @@ K-Means clustering (k = 4) groups the 107 districts into: cold wet highlands, co
 
 | Source | What it provides | Licence note |
 |---|---|---|
-| District-wise crop statistics (file "crops-district-fy" from [darbar.adaad.org](https://darbar.adaad.org/datasets/crops-district-fy/); official district data published in Pakistan by the Ministry of National Food Security and Research and the Pakistan Bureau of Statistics) | District-wise wheat area, production and yield by fiscal year | Check the dataset page for its terms |
+| District-wise crop statistics (file "crops-district-fy" from [darbar.adaad.org](https://darbar.adaad.org/datasets/crops-district-fy/); official district data published in Pakistan by the Ministry of National Food Security and Research and the Pakistan Bureau of Statistics) | District-wise wheat area, production and yield by fiscal year | Free to use with attribution |
 | [ERA5-Land](https://doi.org/10.24381/cds.68d2bb30) (Copernicus Climate Data Store) | Monthly temperature, rainfall and soil moisture, 1981-2025, ~9 km grid | Free to use with attribution (see Acknowledgements) |
 | [GADM 4.1](https://gadm.org) | District boundaries, used to average climate grid cells per district | Academic and non-commercial use only; redistribution not allowed, so GADM files are not in this repository |
 
@@ -179,9 +179,6 @@ python -m http.server 8000
 
 Then open http://localhost:8000 in your browser. (Double-clicking `index.html` will not work, because browsers block loading local JSON files.)
 
-### 8. Publish the dashboard online (optional)
-
-Push the repository to GitHub, then go to **Settings → Pages → Deploy from a branch → `main` → `/docs`**. The site appears at `https://<Llostlife>.github.io/crop-yield-prediction/` after a minute or two.
 
 ### Optional: rebuild the merged dataset from raw files
 
