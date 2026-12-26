@@ -28,6 +28,10 @@ Models were trained on seasons 1981-2015 and tested on 2016-2024, years they had
 
 *Left: R² of each model. Middle: which inputs XGBoost relies on most. Right: average actual vs predicted yield on the test years (the model under-predicts the newest high-yield years, see Limitations).*
 
+## Final evaluation
+
+The most accurate forecasting model on the 2016-2024 seasons is Linear Regression that also uses each district's average yield over its previous five training seasons (R² 0.792, MAE 0.293 t/ha). The XGBoost figures above are for models without district history, and XGBoost still powers the dashboard. The dashboard's climate scenarios are model responses, not forecasts.
+
 ## Dashboard
 
 The dashboard lets you:
@@ -81,7 +85,7 @@ K-Means clustering (k = 4) groups the 107 districts into: cold wet highlands, co
 ## Future Work
 
 - Add irrigation, soil type and fertilizer data
-- Predict yield relative to each district's recent average to handle the upward trend
+- Update each district's recent average every year and test this on new seasons
 - Use future climate projections to test long-term scenarios
 - Extend to other crops
 
@@ -93,11 +97,13 @@ crop-yield-prediction/
 │   ├── Data_Quality_and_EDA.ipynb        data quality audit and exploratory analysis
 │   └── crop_yield_prediction.ipynb       cleaning, training, evaluation, export
 ├── scripts/
-│   └── build_dataset.py                  merges yield, climate and boundaries
+│   ├── build_dataset.py                  merges yield, climate and boundaries
+│   ├── pipeline.py                       single-validation-block pipeline
+│   └── final_evaluation.py               final models, tests and figures
+├── results/                              metrics and figures
 ├── data/
 │   ├── wheat_climate_merged.csv          merged table (output of build_dataset.py)
-│   ├── wheat_clean.csv                   cleaned table with climate zones
-│   └── crops_district_fy.parquet         raw yields (download it yourself, see below)
+│   └── wheat_clean.csv                   cleaned table with climate zones
 ├── docs/                                 the dashboard (published with GitHub Pages)
 │   ├── index.html
 │   ├── style.css
@@ -115,14 +121,14 @@ crop-yield-prediction/
 
 ### 1. Prerequisites
 
-- **Python 3.10 or newer** ([python.org](https://www.python.org/downloads/)). Check with `python --version`.
+- **Python 3.12 or newer** ([python.org](https://www.python.org/downloads/)). Check with `python --version`.
 - **Git** ([git-scm.com](https://git-scm.com)). Check with `git --version`.
 - Optional: **VS Code** with the Python and Jupyter extensions.
 
 ### 2. Clone the repository
 
 ```bash
-git clone https://github.com/<Llostlife>/crop-yield-prediction.git
+git clone https://github.com/Llostlife/crop-yield-prediction.git
 cd crop-yield-prediction
 ```
 
@@ -152,23 +158,27 @@ pip install -r requirements.txt
 
 This installs pandas, numpy, scikit-learn, XGBoost, matplotlib, seaborn, pyarrow and Jupyter.
 
-### 5. Get the raw yield file (only for the EDA notebook)
+### 5. Run the final evaluation
 
-Download `crops_district_fy.parquet` from [darbar.adaad.org](https://darbar.adaad.org/datasets/crops-district-fy/) and place it in the `data/` folder. The modelling notebook does not need it, because the merged CSV files are already included.
+From the repository root:
 
-### 6. Run the notebooks
+```bash
+python scripts/final_evaluation.py
+```
+
+It writes `results/final/final_metrics.json` and the report figures. The committed results were produced on Linux with Python 3.13; XGBoost figures can differ slightly on other systems. `python scripts/pipeline.py` runs the earlier single-validation-block pipeline.
+
+### 6. Run the notebooks (optional)
 
 ```bash
 cd notebook
 jupyter notebook
 ```
 
-Then open and run all cells in:
+Run them from inside the `notebook` folder:
 
-1. `Data_Quality_and_EDA.ipynb` (needs `data/crops_district_fy.parquet` and `data/wheat_clean.csv`)
-2. `crop_yield_prediction.ipynb` (needs `data/wheat_climate_merged.csv`)
-
-**Run them from inside the `notebook` folder**, because they use relative paths such as `../data/`. The modelling notebook writes the dashboard files to `docs/data/`.
+1. `Data_Quality_and_EDA.ipynb` (data quality and exploration). It needs `data/crops_district_fy.parquet`: download it from [darbar.adaad.org](https://darbar.adaad.org/datasets/crops-district-fy/) and place it in `data/`.
+2. `crop_yield_prediction.ipynb` (modelling). It writes the dashboard files to `docs/data/`.
 
 ### 7. Run the dashboard locally
 
@@ -201,8 +211,7 @@ The ERA5-Land file is about 100 MB and the GADM files cannot be redistributed, s
 | Problem | Fix |
 |---|---|
 | `ModuleNotFoundError: No module named ...` | The virtual environment is not active, or dependencies are missing. Activate it and run `pip install -r requirements.txt` again. |
-| `Unable to find a usable engine ... pyarrow` | Run `pip install pyarrow`. |
-| `FileNotFoundError` for a CSV or parquet file | Start Jupyter from the `notebook` folder and check that the file is in `data/`. |
+| `FileNotFoundError` for a CSV or parquet file | Run scripts from the repository root and notebooks from the `notebook` folder. |
 | The dashboard shows empty charts | Use `python -m http.server` (step 7) instead of opening the HTML file directly. |
 | `xgboost` fails to install | Update pip first: `python -m pip install --upgrade pip`. |
 

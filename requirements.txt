@@ -1,9 +1,10 @@
-# Core packages for running the notebooks
-pandas
-numpy
-scikit-learn
-xgboost
-matplotlib
+# Versions used for the final evaluation
+pandas==3.0.5
+numpy==2.5.3
+scikit-learn==1.9.1
+xgboost==3.5.0
+matplotlib==3.11.2
+# Used by the notebook only
 seaborn
-pyarrow          # reads the .parquet file in the EDA notebook
+pyarrow
 jupyter
